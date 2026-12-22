@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      e2e: ${{ steps.changes.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A PR checks out its merge commit; the first parent is what it changes.
+          fetch-depth: 2
+
+      # Only a PR whose files all pass tools/needs-e2e.sh's allowlist skips e2e; anything unclear runs it.
+      - name: Does this change need e2e?
+        id: changes
+        run: |
+          e2e=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD); then
+            e2e=$(bash tools/needs-e2e.sh <<<"$files")
+          fi
+          [ "$e2e" = false ] || e2e=true
+          echo "e2e=$e2e" | tee -a "$GITHUB_OUTPUT"
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Migrations match schema
+        # drizzle-kit prompts on ambiguous renames; don't let that hang the job.
+        timeout-minutes: 2
+        run: bun run db:check
+
+      - name: Test
+        run: bun test --pass-with-no-tests
+
+      - name: Build
+        run: bun run build
+
+  e2e:
+    needs: check
+    if: needs.check.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - run: bun install --frozen-lockfile
+
+      - name: Install browser
+        run: bunx playwright install --with-deps --only-shell chromium
+
+      - name: End-to-end tests
+        run: bun run test:e2e
+
+      # A retried test leaves a trace, so this also keeps the evidence of a flaky pass.
+      - name: Upload report and traces
+        if: ${{ !cancelled() && (failure() || hashFiles('test-results/**/trace.zip') != '') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          retention-days: 7
+          path: |
+            playwright-report/
+            test-results/

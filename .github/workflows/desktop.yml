@@ -1,0 +1,118 @@
+name: Desktop
+
+# By hand or from release.yml only: Windows and macOS minutes cost more, and the web checks in ci.yml don't need
+# Electrobun. Only the repository owner can run it, even if someone else is later given write access.
+on:
+  workflow_dispatch:
+    inputs:
+      windows:
+        description: Windows x64
+        type: boolean
+        default: true
+      linux:
+        description: Linux x64
+        type: boolean
+        default: true
+      macos:
+        description: macOS ARM64 (costs the most minutes)
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      retention-days:
+        type: number
+        default: 3
+      windows:
+        type: boolean
+        default: true
+      linux:
+        type: boolean
+        default: true
+      macos:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Turns the ticked platforms into the build matrix.
+  plan:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - id: pick
+        env:
+          WINDOWS: ${{ inputs.windows }}
+          LINUX: ${{ inputs.linux }}
+          MACOS: ${{ inputs.macos }}
+        run: |
+          include=()
+          [ "$WINDOWS" = true ] && include+=('{"os":"windows-latest","platform":"windows-x64","suffix":"-Setup.zip"}')
+          [ "$LINUX" = true ] && include+=('{"os":"ubuntu-latest","platform":"linux-x64","suffix":"-Setup.tar.gz"}')
+          [ "$MACOS" = true ] && include+=('{"os":"macos-latest","platform":"macos-arm64","suffix":".dmg"}')
+          [ ${#include[@]} -gt 0 ] || { echo "tick at least one platform"; exit 1; }
+          echo "matrix={\"include\":[$(IFS=,; echo "${include[*]}")]}" >> "$GITHUB_OUTPUT"
+
+  # Electrobun can't build for another OS, so each platform builds on its own.
+  installer:
+    name: installer (${{ matrix.platform }})
+    needs: plan
+    if: github.actor == github.repository_owner
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - run: bun install --frozen-lockfile
+
+      - name: Build the installer
+        run: bun run build:installer
+
+      # Nothing in the bundle may point at source or hold a credential, as this is what gets published.
+      - name: Check the bundle
+        shell: bash
+        run: |
+          if find desktop/.client -name '*.map' | grep -q .; then echo "source map in the bundle"; exit 1; fi
+          if grep -rIlE 'sourceMappingURL|-----BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}' desktop/.client; then echo "source map reference or secret in the bundle"; exit 1; fi
+
+      # The file's name is the download's name: version, branch and commit. A release tag leaves out the
+      # branch and commit: prospector-<version>-<platform><suffix>.
+      - name: Name the installer
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          SUFFIX: ${{ matrix.suffix }}
+        run: |
+          version=$(bun -p 'require("./package.json").version')
+          branch=$(printf %s "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9._-' '-')
+          # Matched by ending, as Electrobun chooses the rest of the name. Exactly one file must match.
+          ls -l desktop/artifacts
+          built=(desktop/artifacts/*"$SUFFIX")
+          [ ${#built[@]} -eq 1 ] && [ -f "${built[0]}" ] || { echo "expected one *$SUFFIX"; exit 1; }
+          mkdir installer
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            name="prospector-$version-$PLATFORM$SUFFIX"
+          else
+            name="prospector-$version-$branch-${GITHUB_SHA:0:7}-$PLATFORM$SUFFIX"
+          fi
+          cp "${built[0]}" "installer/$name"
+
+      # Unarchived, so the download is the installer itself and not a zip around it.
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          path: installer/*
+          archive: false
+          retention-days: ${{ inputs.retention-days || 3 }}
+          if-no-files-found: error

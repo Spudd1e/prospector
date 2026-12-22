@@ -1,0 +1,287 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Self-hosted fonts: Cinzel for Forge headings, IBM Plex for the rest. */
+@import "@fontsource/cinzel/latin-500.css";
+@import "@fontsource/cinzel/latin-700.css";
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Tokens beyond the shadcn set. Each palette defines them below. */
+  --color-sunk: var(--sunk);
+  --color-highlight: var(--text-accent);
+  --color-heat: var(--heat);
+  --color-heat-edge: var(--heat-edge);
+  --color-ok: var(--ok);
+  --color-ok-edge: var(--ok-edge);
+  --font-sans: var(--f-body);
+  --font-heading: var(--f-head);
+  --font-mono: var(--f-mono);
+  --shadow-plate: var(--plate);
+  --shadow-primary: var(--primary-shadow);
+}
+
+/* Palettes. `:root` is Forge, so every token has a value without a palette class. Dark
+   palettes also carry the `dark` class (see lib/palette.ts). The accent is one value per
+   palette; the Plain palettes derive their accent shades from --accent-base. */
+:root,
+.palette-forge {
+  --radius: 0.375rem;
+  color-scheme: dark;
+  --background: #14110e;
+  --foreground: #e4dac8;
+  --card: #1e1915;
+  --card-foreground: #e4dac8;
+  --popover: #1e1915;
+  --popover-foreground: #e4dac8;
+  --primary: #c8923a;
+  --primary-foreground: #1a130b;
+  --secondary: #2a231c;
+  --secondary-foreground: #e4dac8;
+  --muted: #2a231c;
+  --muted-foreground: #a89b85;
+  --accent: #2a231c;
+  --accent-foreground: #e4dac8;
+  --destructive: #b4472e;
+  --border: #4a3a28;
+  --input: #4a3a28;
+  --ring: #c8923a;
+  --chart-1: #c8923a;
+  --chart-2: #e8742a;
+  --chart-3: #6db39b;
+  --chart-4: #7c6cf0;
+  --chart-5: #e5484d;
+  --sidebar: #1e1915;
+  --sidebar-background: #1e1915;
+  --sidebar-foreground: #e4dac8;
+  --sidebar-primary: #c8923a;
+  --sidebar-primary-foreground: #1a130b;
+  --sidebar-accent: #2a231c;
+  --sidebar-accent-foreground: #e4dac8;
+  --sidebar-border: #4a3a28;
+  --sidebar-ring: #c8923a;
+  --sunk: #120f0b;
+  --text-accent: #e9b658;
+  --heat: #f0a070;
+  --heat-edge: #8a4a24;
+  --ok: #6db39b;
+  --ok-edge: #2f5a4c;
+  --scrim: rgb(10 8 5 / 0.62);
+  --f-head: "Cinzel", serif;
+  --f-body: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --track: 0.06em;
+  --head-tf: uppercase;
+  --head-wt: 700;
+  --plate: inset 0 1px 0 #4a3b2a, inset 0 -2px 0 #120f0b, 0 2px 0 #0b0907;
+  --primary-grad: linear-gradient(#dba84d, #a87626);
+  --primary-edge: #8a6424;
+  --primary-shadow: inset 0 1px 0 #f0c878, 0 2px 0 #4a3414;
+  --rivets:
+    radial-gradient(circle at 12px 50%, #8a6b3a 2px, #3a2c1a 3px, transparent 4px),
+    radial-gradient(circle at calc(100% - 12px) 50%, #8a6b3a 2px, #3a2c1a 3px, transparent 4px);
+}
+
+.palette-plain-dark,
+.palette-plain-light {
+  --accent-base: #e39b2d;
+  --radius: 0.5rem;
+  --primary: var(--accent-base);
+  --primary-foreground: #14100a;
+  --ring: var(--accent-base);
+  --chart-1: var(--accent-base);
+  --chart-2: #2ba6a0;
+  --chart-3: #7c6cf0;
+  --chart-4: #e5484d;
+  --chart-5: #5fc79a;
+  --sidebar-primary: var(--accent-base);
+  --sidebar-primary-foreground: #14100a;
+  --sidebar-ring: var(--accent-base);
+  --f-head: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --track: 0;
+  --head-tf: none;
+  --head-wt: 600;
+  --plate: 0 0 #0000;
+  --rivets: none;
+  --primary-grad: none;
+  --primary-edge: var(--accent-base);
+  --primary-shadow: 0 0 #0000;
+}
+
+.palette-plain-dark {
+  color-scheme: dark;
+  --background: #121316;
+  --foreground: #e6e8eb;
+  --card: #1a1c20;
+  --card-foreground: #e6e8eb;
+  --popover: #1a1c20;
+  --popover-foreground: #e6e8eb;
+  --secondary: #23262b;
+  --secondary-foreground: #e6e8eb;
+  --muted: #23262b;
+  --muted-foreground: #9aa1ab;
+  --accent: #23262b;
+  --accent-foreground: #e6e8eb;
+  --destructive: #a8404e;
+  --border: #33373e;
+  --input: #33373e;
+  --sidebar: #1a1c20;
+  --sidebar-background: #1a1c20;
+  --sidebar-foreground: #e6e8eb;
+  --sidebar-accent: #23262b;
+  --sidebar-accent-foreground: #e6e8eb;
+  --sidebar-border: #33373e;
+  --sunk: #0e0f11;
+  --text-accent: color-mix(in srgb, var(--accent-base) 70%, #fff);
+  --heat: #f0a050;
+  --heat-edge: #8a5a24;
+  --ok: #5fc79a;
+  --ok-edge: #2f6a4c;
+  --scrim: rgb(4 5 7 / 0.65);
+}
+
+.palette-plain-light {
+  color-scheme: light;
+  --background: #f3f4f6;
+  --foreground: #1b1f26;
+  --card: #ffffff;
+  --card-foreground: #1b1f26;
+  --popover: #ffffff;
+  --popover-foreground: #1b1f26;
+  --secondary: #eef0f3;
+  --secondary-foreground: #1b1f26;
+  --muted: #eef0f3;
+  --muted-foreground: #5b6472;
+  --accent: #eef0f3;
+  --accent-foreground: #1b1f26;
+  --destructive: #b42318;
+  --border: #cbd0d8;
+  --input: #cbd0d8;
+  --sidebar: #ffffff;
+  --sidebar-background: #ffffff;
+  --sidebar-foreground: #1b1f26;
+  --sidebar-accent: #eef0f3;
+  --sidebar-accent-foreground: #1b1f26;
+  --sidebar-border: #cbd0d8;
+  --sunk: #f0f2f5;
+  --text-accent: color-mix(in srgb, var(--accent-base) 50%, #000);
+  --heat: #b45309;
+  --heat-edge: #e0b27a;
+  --ok: #1c7a55;
+  --ok-edge: #9ad2ba;
+  --scrim: rgb(20 24 30 / 0.38);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  /* Scrollbars take the palette instead of the OS default. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}
+
+/* The one checkbox look: used by the form checkboxes and the editor's task checkbox, so it
+   follows the palette instead of the browser's default. The tick is a mask coloured by
+   --primary-foreground. */
+@layer components {
+  .themed-checkbox {
+    appearance: none;
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    border: 1px solid var(--input);
+    border-radius: var(--radius-sm);
+    background: var(--sunk);
+    cursor: pointer;
+    transition:
+      background-color 0.1s,
+      border-color 0.1s;
+  }
+  .themed-checkbox:checked {
+    border-color: var(--primary);
+    background: var(--primary);
+  }
+  .themed-checkbox:checked::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--primary-foreground);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E")
+      center / 100% 100% no-repeat;
+  }
+  .themed-checkbox:focus-visible {
+    outline: none;
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+  }
+  .themed-checkbox:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+/* Until the script picks a palette, the blank page has the Plain background that matches the
+   device, so the default (Match device) doesn't flash Forge. */
+html:not([class*="palette-"]) {
+  color-scheme: light dark;
+}
+html:not([class*="palette-"]) body {
+  background: #f3f4f6;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([class*="palette-"]) body {
+    background: #121316;
+  }
+}

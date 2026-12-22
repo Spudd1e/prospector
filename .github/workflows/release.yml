@@ -1,0 +1,53 @@
+name: Release
+
+# Pushing a tag `v<version>` builds the installers and publishes them, with checksums, as a GitHub Release.
+# Only the repository owner's tag push runs it; only the publish job can write to the repository.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.actor == github.repository_owner
+    uses: ./.github/workflows/desktop.yml
+    with:
+      retention-days: 1
+
+  publish:
+    needs: build
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Check the tag matches package.json
+        run: |
+          version=$(bun -p 'require("./package.json").version')
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Checksum and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          [ "$(ls | wc -l)" -eq 3 ] || { echo "expected 3 installers"; ls; exit 1; }
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+          flags=()
+          case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" * --verify-tag --generate-notes --title "Prospector ${GITHUB_REF_NAME#v}" "${flags[@]}"
