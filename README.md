@@ -22,6 +22,8 @@ Markdown note). Refined **Ingots** (read-only documents combining Nuggets) live 
 > developed in a private repository first. Its issues were copied here with their original numbers (labelled
 > `archive`), so references such as `PRSP-31` in the code, tests and docs still resolve to the same ticket.
 > Pull requests were not copied: each PR number is a closed placeholder issue that keeps only the PR's title.
+> Numbers up to `PRSP-263` are that archived private tracker (hide it with `-label:archive`); from `PRSP-264` on,
+> issues and pull requests are this repository's own.
 
 ## Status
 
