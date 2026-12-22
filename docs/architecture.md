@@ -697,7 +697,9 @@ or a credential-shaped string. How to install one is in the [README](../README.m
 
 **Releases:** pushing a tag `v<version>` runs `.github/workflows/release.yml`: it checks the tag matches
 `package.json`, builds the three installers, writes `SHA256SUMS` and creates a GitHub Release (a tag with a `-`
-is marked pre-release). Only the `publish` job has `contents: write`. Both workflows' jobs run only when the
+is marked pre-release). The `publish` job downloads the artifacts without unpacking them (the Windows installer is a
+zip whose setup exe needs its hidden `.installer` folder) and fails unless exactly the three expected files are
+there. Only the `publish` job has `contents: write`. Both workflows' jobs run only when the
 actor is the repository owner (`github.actor == github.repository_owner`), so a collaborator added later can't
 build or publish. Outside contributors' pull requests only run `ci.yml`, with a read-only token; require approval
 for them in the repository's Actions settings.
